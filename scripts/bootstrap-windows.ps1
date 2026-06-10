@@ -26,6 +26,7 @@ $tools = @(
       "${env:ProgramFiles(x86)}\nodejs\node.exe"
     )
     VersionArgs = @("--version")
+    MinVersion = [version]"20.19.0"
     WingetId = "OpenJS.NodeJS.LTS"
     InstallArgs = @("--source", "winget")
   },
@@ -82,14 +83,37 @@ function Get-CommandVersion($Command, $ArgsList) {
   }
 }
 
-function Install-WithWinget($Tool) {
+function Get-SemverFromText($Text) {
+  if ($Text -match "(\d+)\.(\d+)\.(\d+)") {
+    return [version]$Matches[0]
+  }
+
+  return $null
+}
+
+function Install-OrUpgrade-WithWinget($Tool) {
   if (-not (Get-Command "winget" -ErrorAction SilentlyContinue)) {
     Write-Warning "winget is not available. Install $($Tool.Name) manually."
     return
   }
 
-  Write-Host "Installing $($Tool.Name) with winget..."
-  winget install --id $Tool.WingetId -e @($Tool.InstallArgs) --accept-package-agreements --accept-source-agreements
+  if ($Tool.ContainsKey("NeedsUpgrade") -and $Tool.NeedsUpgrade) {
+    Write-Host "Upgrading $($Tool.Name) with winget..."
+    winget upgrade --id $Tool.WingetId -e @($Tool.InstallArgs) --accept-package-agreements --accept-source-agreements
+
+    if ($LASTEXITCODE -ne 0) {
+      Write-Warning "winget could not upgrade $($Tool.Name). Trying a fresh winget install instead..."
+      winget install --id $Tool.WingetId -e @($Tool.InstallArgs) --accept-package-agreements --accept-source-agreements
+    }
+  }
+  else {
+    Write-Host "Installing $($Tool.Name) with winget..."
+    winget install --id $Tool.WingetId -e @($Tool.InstallArgs) --accept-package-agreements --accept-source-agreements
+  }
+
+  if ($LASTEXITCODE -ne 0) {
+    Write-Warning "winget could not install or upgrade $($Tool.Name). Install it manually, then close and reopen PowerShell."
+  }
 }
 
 Write-Host "Checking required tools..."
@@ -99,6 +123,16 @@ foreach ($tool in $tools) {
   $resolved = Resolve-ToolCommand $tool
   if ($resolved) {
     $version = Get-CommandVersion $resolved.Command $tool.VersionArgs
+    $parsedVersion = Get-SemverFromText $version
+    $isOutdated = $tool.ContainsKey("MinVersion") -and $parsedVersion -and $parsedVersion -lt $tool.MinVersion
+
+    if ($isOutdated) {
+      Write-Host "[Outdated] $($tool.Name): $version (requires $($tool.MinVersion) or newer)"
+      $tool.NeedsUpgrade = $true
+      $missing += $tool
+      continue
+    }
+
     if ($resolved.OnPath) {
       Write-Host "[OK] $($tool.Name): $version"
     }
@@ -121,7 +155,7 @@ if ($missing.Count -gt 0 -and -not $InstallMissing) {
 }
 
 foreach ($tool in $missing) {
-  Install-WithWinget $tool
+  Install-OrUpgrade-WithWinget $tool
 }
 
 if ($missing.Count -gt 0) {
