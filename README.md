@@ -116,6 +116,28 @@ Install these once on the machine:
 - **Docker Desktop** or Docker Engine with Docker Compose
 - **Git**
 
+On Windows, you can check for these tools and install missing ones with:
+
+```powershell
+.\scripts\bootstrap-windows.ps1
+```
+
+Use the direct PowerShell command above when Node/npm might not be installed yet. The `npm run bootstrap:win` shortcut only works after npm is available.
+
+If anything is missing, run:
+
+```powershell
+.\scripts\bootstrap-windows.ps1 -InstallMissing
+```
+
+The script uses Windows Package Manager (`winget`) where possible. Docker Desktop may still need to be opened manually after installation, and you may need to close/reopen PowerShell so PATH changes are picked up.
+
+To install missing tools and then run project setup when no restart is needed:
+
+```powershell
+.\scripts\bootstrap-windows.ps1 -InstallMissing -RunProjectSetup
+```
+
 ### First Run After Cloning
 
 On Windows PowerShell:
@@ -256,6 +278,7 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 | `npm run build` | Build for production |
 | `npm run start` | Start production server |
 | `npm run lint` | Run ESLint |
+| `npm run bootstrap:win` | Check required Windows tools before setup |
 | `npm run setup:win` | First-run setup for Windows PowerShell |
 | `npm run setup:unix` | First-run setup for macOS/Linux/Git Bash |
 | `npm run db:generate` | Generate Prisma Client |
