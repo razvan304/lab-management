@@ -1,0 +1,14 @@
+
+> lab-management@0.1.0 dev
+> next dev --hostname 0.0.0.0
+
+▲ Next.js 16.2.7 (Turbopack)
+- Local:         http://localhost:3000
+- Network:       http://0.0.0.0:3000
+- Environments: .env
+✓ Ready in 347ms
+Creating turbopack project {
+  dir: 'E:\\Master\\Anul II\\Diseratitie\\lab-management',
+  testMode: true
+}
+
